@@ -1,35 +1,34 @@
 # Living Color ASCII Portrait
 
-An interactive browser-based **Living Color ASCII Portrait** generator built with vanilla HTML5 Canvas, CSS, and JavaScript. Upload any portrait photo on mobile (`9:16`) or desktop (`16:9`) to transform the subject into vivid color ASCII art against an animated high-contrast black-and-white ASCII background.
+Turn any portrait photo into a living, breathing **Color ASCII Artwork** right in your browser. Upload your photo from your phone or PC and watch your portrait assemble like digital rain against a subtle animated black-and-white backdrop.
 
-### 🔗 [Live Demo — Click Here to Try Now](https://codebyazim.github.io/living-ascii-portrait-CodeByAzim/)
+### ✨ [Try It With Your Photo](https://codebyazim.github.io/living-ascii-portrait-CodeByAzim/)
 
-> If you enjoy this project, please consider giving it a **Star (⭐)** at the top-right corner of this page!
+> Enjoyed seeing your portrait come alive? Feel free to leave a **Star (⭐)** at the top-right corner!
 
 ---
 
-## ✨ Key Features
+## What It Does
 
-- **Top-Down Rain Intro:** ASCII characters cascade smoothly from top to bottom like digital rain to assemble the portrait.
-- **Vivid Color Subject & B&W Ambient Background:** Isolates the human subject in rich, true photo colors while keeping background objects in high-contrast monochrome with subtle ambient motion.
-- **Natural Hair Breeze:** Smart facial detection keeps the face, neck, and outfit steady while hair strands sway naturally in the breeze.
-- **Cursor Hover Highlight & Wave:** Moving a mouse cursor or finger across the canvas illuminates nearby glyphs with a gentle localized wave ripple.
-- **Heart-Shaped Pond Ripple:** Tapping or clicking anywhere on the portrait sends a single heart-shaped wave rolling across the ASCII characters.
-- **Mobile & Desktop Adaptive Grid:** Automatically adjusts character cell sizing so both vertical phone portraits (`9:16`) and widescreen photos (`16:9`) render crisply without overlapping text.
+- **Digital Rain Intro:** Your portrait cascades smoothly from top to bottom to form the image.
+- **You in Color, Background in B&W:** Keeps your face, hair, and outfit in true photo colors while turning the background into high-contrast black-and-white ASCII with gentle motion.
+- **Natural Hair Breeze:** Keeps your face and posture steady while hair strands sway lightly in the wind.
+- **Interactive Touch & Cursor Wave:** Move your finger or cursor across your portrait for a soft glow wave, or tap anywhere to send a heart-shaped ripple across the characters.
+- **Works on Phone & PC:** Automatically adapts to vertical phone photos (`9:16`) as well as widescreen desktop shots (`16:9`).
 
-## 🎮 How to Use
+## How to Use
 
-1. Open the **[Live Demo](https://codebyazim.github.io/living-ascii-portrait-CodeByAzim/)**.
-2. Tap **Choose Photo** and select any portrait image from your phone gallery or PC (or drag & drop an image onto the screen).
-3. Move your cursor or finger across the portrait for the glow wave, or tap/click anywhere to trigger a heart ripple.
-4. Scroll down to fine-tune **Code Clarity**, **Hair Breeze**, **White Highlight**, **Black Depth**, and **Color Vivid**, or toggle **Background (Dark B&W / Pure Black)**, **Bg Motion**, and **Hair Wind**.
+1. Open **[Try It With Your Photo](https://codebyazim.github.io/living-ascii-portrait-CodeByAzim/)**.
+2. Tap **Choose Photo** and pick any portrait from your gallery or computer (or drag & drop an image).
+3. Move your finger or cursor over the portrait, or tap anywhere for a heart ripple.
+4. Scroll down anytime to fine-tune **Code Clarity**, **Hair Breeze**, **White Highlight**, **Black Depth**, and **Color Vivid**, or switch between **Dark B&W** and **Pure Black** backgrounds.
 
-## 🛠️ Built With
+## Built With
 
 - HTML5 Canvas & Vanilla JavaScript
-- Responsive CSS (`100dvh` full-screen stage + touch support)
-- Client-side AI Subject Segmentation (runs directly in the browser)
+- Responsive CSS (`100dvh` full-screen stage + mobile touch support)
+- In-Browser AI Subject Segmentation (your photos never leave your device)
 
-## 👤 Author
+## Author
 
-Created by **[CodeByAzim](https://github.com/CodeByAzim)**
+Made by **[CodeByAzim](https://github.com/CodeByAzim)**
