@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Living ASCII Portrait</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Full-screen Clean Stage (Only Portrait Animation Visible for Recording) -->
+  <section class="stage" id="stage">
+    <canvas id="asciiCanvas"></canvas>
+
+    <div class="empty-hint" id="emptyHint">
+      <p id="hintText">Upload a portrait photo to generate Living Color ASCII</p>
+      <button id="centerUploadBtn">Choose Photo</button>
+    </div>
+  </section>
+
+  <!-- Below-the-Fold Editor Controls (Scroll Down to Access) -->
+  <section class="editor-panel" id="editorPanel">
+    <div class="panel-inner">
+      <div class="button-row">
+        <button id="uploadBtn" class="primary">Upload Photo</button>
+        <button id="replayBtn">Replay</button>
+        <button id="bgModeBtn" class="active">Background: Dark B&W</button>
+        <button id="bgMoveBtn" class="active">Bg Motion: ON</button>
+        <button id="hairWindBtn" class="active">Hair Wind: ON</button>
+      </div>
+
+      <div class="slider-row">
+        <label class="slider-wrap">
+          <span>Code Clarity</span>
+          <input type="range" id="densitySlider" min="55" max="135" value="94" />
+        </label>
+
+        <label class="slider-wrap">
+          <span>Hair Breeze</span>
+          <input type="range" id="windSlider" min="20" max="180" value="100" />
+        </label>
+
+        <label class="slider-wrap">
+          <span>White Highlight</span>
+          <input type="range" id="whiteSlider" min="100" max="195" value="145" />
+        </label>
+
+        <label class="slider-wrap">
+          <span>Black Depth</span>
+          <input type="range" id="blackSlider" min="4" max="42" value="16" />
+        </label>
+
+        <label class="slider-wrap">
+          <span>Color Vivid</span>
+          <input type="range" id="vividSlider" min="90" max="175" value="132" />
+        </label>
+      </div>
+
+      <p class="panel-tip">Scroll up to return to the clean full-screen portrait view</p>
+    </div>
+  </section>
+
+  <input type="file" id="imageInput" accept="image/*" hidden />
+
+  <!-- Client-side Subject Isolation (Runs in Browser on Mobile & Desktop) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+  <script src="particles.js"></script>
+</body>
+</html>
