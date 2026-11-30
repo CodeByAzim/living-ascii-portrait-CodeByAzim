@@ -17,8 +17,10 @@ const whiteSlider = document.getElementById("whiteSlider");
 const blackSlider = document.getElementById("blackSlider");
 const vividSlider = document.getElementById("vividSlider");
 
-// Crisp ASCII character ramp used for both full-color subject and B&W background
-const ASCII_RAMP = " .:-=+*#%@";
+// Full-bodied characters for the subject so original photo colors stay rich & bold (no tiny dots),
+// and full tonal ramp for the B&W background
+const SUBJECT_RAMP = ":-=+*#%@";
+const BG_RAMP = " .:-=+*#%@";
 
 // Precomputed 720-bin polar heart lookup table for the in-code Heart ("লাভ") ripple
 const HEART_LUT_SIZE = 720;
@@ -53,25 +55,25 @@ let loadedImage = null;
 let subjectMaskData = null; // { width, height, mask: Float32Array }
 let particles = [];
 let cellSizeRef = 8;
-let cellHeightRef = 12;
-let fontSize = 11;
+let cellHeightRef = 13;
+let fontSize = 12;
 let hairWindEnabled = true;
 let bgMotionEnabled = true;
-let pureBlackBg = false; // false = High-Contrast B&W Background, true = Pure Black
+let pureBlackBg = false; // false = Visible High-Contrast B&W Background, true = Pure Black
 let time = 0;
 
 // Rain-down intro animation state
 let introTime = 0;
-let introTotalDuration = 2.6;
+let introTotalDuration = 2.5;
 let introComplete = false;
 let postIntroBlend = 0;
 
-// Cursor hover highlight + gentle localized wave ripple
+// Cursor hover wave + bright lens interaction
 const mouse = {
   x: -9999,
   y: -9999,
   active: false,
-  radius: 88
+  radius: 135
 };
 
 // Single in-code Heart ("লাভ") pond ripple triggered on click/tap
@@ -93,9 +95,14 @@ function scrollToStage() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function lumToChar(lum) {
-  const idx = clamp(Math.floor(lum * (ASCII_RAMP.length - 1)), 1, ASCII_RAMP.length - 1);
-  return ASCII_RAMP[idx];
+function lumToSubjectChar(lum) {
+  const idx = clamp(Math.floor(lum * SUBJECT_RAMP.length), 0, SUBJECT_RAMP.length - 1);
+  return SUBJECT_RAMP[idx];
+}
+
+function lumToBgChar(lum) {
+  const idx = clamp(Math.floor(lum * (BG_RAMP.length - 1)), 1, BG_RAMP.length - 1);
+  return BG_RAMP[idx];
 }
 
 function getHeartRadiusAt(dx, dy, scale) {
@@ -231,7 +238,7 @@ function extractSubjectMask(img) {
         maskCanvas.width = procW;
         maskCanvas.height = procH;
         const mCtx = maskCanvas.getContext("2d");
-        mCtx.filter = "blur(3.5px)";
+        mCtx.filter = "blur(3px)";
         mCtx.drawImage(results.segmentationMask, 0, 0, procW, procH);
 
         const mPixels = mCtx.getImageData(0, 0, procW, procH).data;
@@ -241,7 +248,7 @@ function extractSubjectMask(img) {
         for (let i = 0; i < procW * procH; i++) {
           const val = mPixels[i * 4] / 255;
           mask[i] = val;
-          if (val > 0.4) subjectCount++;
+          if (val > 0.35) subjectCount++;
         }
 
         if (subjectCount < procW * procH * 0.025) {
@@ -347,7 +354,7 @@ class AsciiParticle {
     if (postIntroBlend > 0.001) {
       // 1. Subtle Ambient Motion on B&W Background Objects (subject stays steady!)
       if (bgMotionEnabled && this.bgWeight > 0.01) {
-        const bgAmp = cellSizeRef * 0.78 * this.bgWeight * postIntroBlend;
+        const bgAmp = cellSizeRef * 0.72 * this.bgWeight * postIntroBlend;
         const bgWaveX =
           (Math.sin(t * 1.55 + this.row * 0.09 + this.col * 0.055) +
             Math.cos(t * 2.35 - this.row * 0.06) * 0.42) *
@@ -359,7 +366,7 @@ class AsciiParticle {
         drawY += bgWaveY;
 
         const pulse = Math.round(
-          Math.sin(t * 2.1 + this.phase * 1.4) * 8 * this.bgWeight * postIntroBlend
+          Math.sin(t * 2.1 + this.phase * 1.4) * 9 * this.bgWeight * postIntroBlend
         );
         r = clamp(r + pulse, 0, 255);
         g = clamp(g + pulse, 0, 255);
@@ -369,7 +376,7 @@ class AsciiParticle {
       // 2. Natural Gentle Wind Wave ONLY on Hair (face, neck & dress-up stay steady)
       if (hairWindEnabled && this.hairWeight > 0.01) {
         const windStrength =
-          (parseInt(windSlider.value, 10) / 100) * cellSizeRef * 0.78 * postIntroBlend;
+          (parseInt(windSlider.value, 10) / 100) * cellSizeRef * 0.75 * postIntroBlend;
 
         const primaryWave = Math.sin(t * 2.15 - this.row * 0.11 + this.col * 0.045);
         const secondaryRipple = Math.sin(t * 3.35 - this.row * 0.18 - this.col * 0.06) * 0.38;
@@ -386,7 +393,7 @@ class AsciiParticle {
         drawY += swayY;
       }
 
-      // 3. Clear Cursor Highlight + Small Gentle Wave Ripple around cursor
+      // 3. Clearly Visible Cursor Wave + Luminous Highlight on Hover/Drag
       if (mouse.active) {
         const dx = drawX - mouse.x;
         const dy = drawY - mouse.y;
@@ -394,20 +401,21 @@ class AsciiParticle {
 
         if (dist < mouse.radius) {
           const norm = dist / mouse.radius;
-          const envelope = Math.pow(1 - norm, 1.55) * postIntroBlend;
+          const envelope = Math.pow(1 - norm, 1.35) * postIntroBlend;
 
-          const ringBoost = Math.exp(-Math.pow((norm - 0.72) / 0.14, 2)) * 0.35 * postIntroBlend;
-          const highlightBoost = clamp(envelope * 0.74 + ringBoost, 0, 0.88);
+          const ringBoost = Math.exp(-Math.pow((norm - 0.78) / 0.11, 2)) * 0.65 * postIntroBlend;
+          const highlightBoost = clamp(envelope * 0.82 + ringBoost, 0, 0.95);
 
-          r = Math.min(255, Math.round(r + (255 - r) * highlightBoost + 34 * envelope));
-          g = Math.min(255, Math.round(g + (255 - g) * highlightBoost + 34 * envelope));
-          b = Math.min(255, Math.round(b + (255 - b) * highlightBoost + 42 * envelope));
+          r = Math.min(255, Math.round(r + (255 - r) * highlightBoost + 55 * envelope));
+          g = Math.min(255, Math.round(g + (255 - g) * highlightBoost + 55 * envelope));
+          b = Math.min(255, Math.round(b + (255 - b) * highlightBoost + 65 * envelope));
 
           if (dist > 0.5) {
-            const rippleWave = Math.sin(dist * 0.17 - t * 6.8) * envelope * 3.0;
-            const verticalWave = Math.cos(dist * 0.15 - t * 5.6) * envelope * 1.6;
-            drawX += (dx / dist) * rippleWave;
-            drawY += (dy / dist) * (rippleWave * 0.65) + verticalWave;
+            const radialPush = envelope * 6.5;
+            const rippleWave = Math.sin(dist * 0.18 - t * 8.0) * envelope * 4.5;
+            const verticalWave = Math.cos(dist * 0.16 - t * 6.5) * envelope * 2.6;
+            drawX += (dx / dist) * (radialPush + rippleWave);
+            drawY += (dy / dist) * (radialPush * 0.75 + rippleWave * 0.7) + verticalWave;
           }
         }
       }
@@ -427,14 +435,14 @@ class AsciiParticle {
             const crest = Math.pow(Math.cos(wavePhase * 0.5), 2) * heartRipple.alpha;
             const slope = Math.sin(wavePhase) * heartRipple.alpha;
 
-            const radialPush = crest * 6.2;
+            const radialPush = crest * 6.5;
             drawX += (dx / dist) * radialPush;
-            drawY += (dy / dist) * (radialPush * 0.72) - slope * 3.8;
+            drawY += (dy / dist) * (radialPush * 0.72) - slope * 4.0;
 
-            const glint = crest * 0.62;
-            r = Math.min(255, Math.round(r + (255 - r) * glint + 22 * crest));
+            const glint = crest * 0.68;
+            r = Math.min(255, Math.round(r + (255 - r) * glint + 25 * crest));
             g = Math.min(255, Math.round(g + (225 - g) * glint));
-            b = Math.min(255, Math.round(b + (240 - b) * glint + 10 * crest));
+            b = Math.min(255, Math.round(b + (240 - b) * glint + 12 * crest));
           }
         }
       }
@@ -455,7 +463,7 @@ function detectFaceMask(pixels, maskGrid, cols, rows) {
   for (let r = Math.floor(rows * 0.08); r < Math.floor(rows * 0.72); r++) {
     for (let c = Math.floor(cols * 0.12); c < Math.floor(cols * 0.88); c++) {
       const cellIdx = r * cols + c;
-      if (maskGrid[cellIdx] < 0.35) continue;
+      if (maskGrid[cellIdx] < 0.25) continue;
       const idx = cellIdx * 4;
       if (isSkinTone(pixels[idx], pixels[idx + 1], pixels[idx + 2])) {
         sumC += c;
@@ -466,7 +474,7 @@ function detectFaceMask(pixels, maskGrid, cols, rows) {
     }
   }
 
-  if (count < 16) {
+  if (count < 12) {
     return {
       centerC: cols * 0.5,
       centerR: rows * 0.38,
@@ -507,6 +515,8 @@ function generatePortrait(img, preservePos = false) {
   const viewH = stage.clientHeight;
   const isMobile = viewW < 600;
 
+  mouse.radius = isMobile ? 105 : 135;
+
   canvas.width = viewW * dpr;
   canvas.height = viewH * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -528,7 +538,7 @@ function generatePortrait(img, preservePos = false) {
     for (let x = 0; x < img.width; x += 2) {
       const idx = (y * img.width + x) * 4;
       const lum = raw[idx] * 0.299 + raw[idx + 1] * 0.587 + raw[idx + 2] * 0.114;
-      if (lum > 10) {
+      if (lum > 6) {
         if (x < trimMinX) trimMinX = x;
         if (x > trimMaxX) trimMaxX = x;
         if (y < trimMinY) trimMinY = y;
@@ -549,8 +559,8 @@ function generatePortrait(img, preservePos = false) {
   const imgAspect = cropH / Math.max(1, cropW);
 
   // Fit cleanly inside viewport (works cleanly for both 9:16 vertical portrait & 16:9 landscape)
-  const usableW = viewW * 0.94;
-  const usableH = viewH * 0.94;
+  const usableW = viewW * 0.95;
+  const usableH = viewH * 0.95;
   let fitW = usableW;
   let fitH = fitW * imgAspect;
   if (fitH > usableH) {
@@ -558,24 +568,24 @@ function generatePortrait(img, preservePos = false) {
     fitW = fitH / imgAspect;
   }
 
-  // Adaptive cell sizing: prevents overlapping glyphs on 9:16 vertical images & mobile screens
-  const sliderVal = parseInt(densitySlider.value, 10); // 55 .. 135
-  const clarityRatio = (sliderVal - 55) / (135 - 55);
-  const minCellH = isMobile ? 8.0 : 9.2;
-  const maxCellH = isMobile ? 15.8 : 19.2;
+  // Larger, clearly legible ASCII character sizing (not tiny dots!)
+  const sliderVal = parseInt(densitySlider.value, 10); // 45 .. 125
+  const clarityRatio = clamp((sliderVal - 45) / (125 - 45), 0, 1);
+  const minCellH = isMobile ? 8.2 : 9.4;
+  const maxCellH = isMobile ? 16.5 : 19.5;
   const targetCellH = maxCellH - clarityRatio * (maxCellH - minCellH);
   const targetCellW = targetCellH * 0.62;
 
-  const gridCols = Math.max(26, Math.round(fitW / targetCellW));
-  const gridRows = Math.max(26, Math.round(fitH / targetCellH));
+  const gridCols = Math.max(28, Math.round(fitW / targetCellW));
+  const gridRows = Math.max(28, Math.round(fitH / targetCellH));
 
   const gridCellW = fitW / gridCols;
   const gridCellH = fitH / gridRows;
   cellSizeRef = gridCellW;
   cellHeightRef = gridCellH;
 
-  // Guarantee glyph size never exceeds its cell bounds so every ASCII character is crisp & clear
-  fontSize = Math.min(gridCellH * 0.88, (gridCellW / 0.6) * 0.92);
+  // Bold, readable font size filling each cell cleanly without overlapping
+  fontSize = Math.min(gridCellH * 0.93, (gridCellW / 0.58) * 0.95);
 
   const gridOffsetX = (viewW - fitW) / 2;
   const gridOffsetY = (viewH - fitH) / 2;
@@ -629,17 +639,26 @@ function generatePortrait(img, preservePos = false) {
 
   const faceMask = detectFaceMask(pixels, maskGrid, gridCols, gridRows);
 
-  const whiteBoost = parseInt(whiteSlider.value, 10) / 100;
+  const brightnessFactor = parseInt(whiteSlider.value, 10) / 100;
   const blackCutoff = parseInt(blackSlider.value, 10) / 100;
   const vividFactor = parseInt(vividSlider.value, 10) / 100;
 
   const rawLumGrid = new Float32Array(gridRows * gridCols);
+  let bgMinLum = 1.0;
+  let bgMaxLum = 0.0;
+
   for (let i = 0; i < gridRows * gridCols; i++) {
     const pIdx = i * 4;
-    rawLumGrid[i] =
+    const lum =
       (0.299 * pixels[pIdx] + 0.587 * pixels[pIdx + 1] + 0.114 * pixels[pIdx + 2]) / 255;
+    rawLumGrid[i] = lum;
+    if (maskGrid[i] < 0.26) {
+      if (lum < bgMinLum) bgMinLum = lum;
+      if (lum > bgMaxLum) bgMaxLum = lum;
+    }
   }
 
+  const bgLumSpan = Math.max(0.12, bgMaxLum - bgMinLum);
   const newParticles = [];
 
   for (let r = 0; r < gridRows; r++) {
@@ -648,85 +667,57 @@ function generatePortrait(img, preservePos = false) {
       const pIdx = cellIdx * 4;
       const subjectAlpha = maskGrid[cellIdx];
 
-      if (pureBlackBg && subjectAlpha < 0.34) continue;
+      if (pureBlackBg && subjectAlpha < 0.26) continue;
 
       const origR = pixels[pIdx];
       const origG = pixels[pIdx + 1];
       const origB = pixels[pIdx + 2];
 
-      let pr = origR;
-      let pg = origG;
-      let pb = origB;
+      // 1. PURE ORIGINAL PHOTO COLORS for the subject:
+      // Preserves true skin tones, hair & outfit hues while compensating for black gaps between ASCII letters
+      const gray = 0.299 * origR + 0.587 * origG + 0.114 * origB;
+      let subR = clamp(gray + (origR - gray) * vividFactor, 0, 255);
+      let subG = clamp(gray + (origG - gray) * vividFactor, 0, 255);
+      let subB = clamp(gray + (origB - gray) * vividFactor, 0, 255);
 
-      // Crisp micro-contrast sharpening so every ASCII glyph shape stands out clearly
-      let neighborSum = 0;
-      let neighborCount = 0;
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          if (dr === 0 && dc === 0) continue;
-          const nr = r + dr;
-          const nc = c + dc;
-          if (nr >= 0 && nr < gridRows && nc >= 0 && nc < gridCols) {
-            neighborSum += rawLumGrid[nr * gridCols + nc];
-            neighborCount++;
-          }
-        }
+      // Perceptual gamma lift so true colors look bright and accurate on #000000 canvas without washing out
+      subR = clamp(Math.pow(subR / 255, 0.85) * 255 * brightnessFactor, 0, 255);
+      subG = clamp(Math.pow(subG / 255, 0.85) * 255 * brightnessFactor, 0, 255);
+      subB = clamp(Math.pow(subB / 255, 0.85) * 255 * brightnessFactor, 0, 255);
+
+      // Keep dark hair, eyes & dark clothes visible instead of disappearing into black
+      const maxChan = Math.max(subR, subG, subB);
+      if (maxChan < 38) {
+        const floorScale = 38 / Math.max(10, maxChan);
+        subR = clamp(subR * Math.min(2.6, floorScale), 26, 255);
+        subG = clamp(subG * Math.min(2.6, floorScale), 24, 255);
+        subB = clamp(subB * Math.min(2.6, floorScale), 22, 255);
       }
-      const centerLum = rawLumGrid[cellIdx];
-      const avgNeighbor = neighborCount > 0 ? neighborSum / neighborCount : centerLum;
-      const edgeDelta = (centerLum - avgNeighbor) * 1.05;
-
-      pr = clamp(pr + edgeDelta * 255, 0, 255);
-      pg = clamp(pg + edgeDelta * 255, 0, 255);
-      pb = clamp(pb + edgeDelta * 255, 0, 255);
-
-      const gray = 0.299 * pr + 0.587 * pg + 0.114 * pb;
-
-      // 1. Vivid photo colors for the main subject (face, hair & dress-up)
-      let subR = clamp(gray + (pr - gray) * vividFactor, 0, 255);
-      let subG = clamp(gray + (pg - gray) * vividFactor, 0, 255);
-      let subB = clamp(gray + (pb - gray) * vividFactor, 0, 255);
 
       const subLum = (0.299 * subR + 0.587 * subG + 0.114 * subB) / 255;
-      const stretchedLum = clamp((subLum - blackCutoff) / Math.max(0.15, 1 - blackCutoff), 0, 1);
-      const highlightWeight = Math.pow(stretchedLum, 1.25) * (whiteBoost - 0.85);
-      const whiteBlend = clamp(highlightWeight, 0, 0.92);
-      const lift = 1 + (whiteBoost - 1) * 0.32;
 
-      subR = clamp(subR * lift * (1 - whiteBlend) + 255 * whiteBlend, 0, 255);
-      subG = clamp(subG * lift * (1 - whiteBlend) + 255 * whiteBlend, 0, 255);
-      subB = clamp(subB * lift * (1 - whiteBlend) + 255 * whiteBlend, 0, 255);
+      // 2. VISIBLE High-Contrast Black & White Monochrome for the Background
+      const origLum = gray / 255;
+      const relBgLum = clamp((origLum - bgMinLum) / bgLumSpan, 0, 1);
+      const contrastedBg = clamp(Math.pow(relBgLum, 0.92), 0, 1);
+      const bwVal = Math.round(45 + contrastedBg * 150);
 
-      // 2. High-Contrast Black & White Monochrome for the Background:
-      // Uses the exact same white-highlight and black-shadow contrast so white & black ASCII patterns show clearly
-      const bgNormLum = clamp(gray / 255, 0, 1);
-      if (bgNormLum <= blackCutoff) continue;
-
-      const bgStretched = clamp(
-        (bgNormLum - blackCutoff) / Math.max(0.15, 1 - blackCutoff),
-        0,
-        1
-      );
-      const bgHighlight = Math.pow(bgStretched, 1.15) * (whiteBoost - 0.85);
-      const bgWhiteBlend = clamp(bgHighlight, 0, 0.88);
-      const bgBaseGray = clamp(
-        gray * lift * (1 - bgWhiteBlend) + 228 * bgWhiteBlend,
-        55,
-        222
-      );
-      const bwVal = Math.round(bgBaseGray);
-
-      // Smooth feather blend (0.22 -> 0.52) so subject stays 100% vivid color & background stays 100% crisp B&W
-      const subjectBlend = clamp((subjectAlpha - 0.22) / 0.30, 0, 1);
-      const isBgCell = subjectBlend < 0.25;
+      // Lock subject firmly to 100% original color (never lets face/skin/clothes turn gray)
+      let subjectBlend = clamp((subjectAlpha - 0.22) / 0.16, 0, 1);
+      if (isSkinTone(origR, origG, origB) && subjectAlpha > 0.15) {
+        subjectBlend = Math.max(subjectBlend, 0.95);
+      }
+      const isBgCell = subjectBlend < 0.35;
       const bgWeight = clamp(1 - subjectBlend * 2.5, 0, 1);
+
+      if (!isBgCell && subLum < blackCutoff * 0.7 && blackCutoff > 0.08) continue;
 
       const finalR = Math.round(lerp(bwVal, subR, subjectBlend));
       const finalG = Math.round(lerp(bwVal, subG, subjectBlend));
       const finalB = Math.round(lerp(bwVal, subB, subjectBlend));
 
       const finalLum = clamp((0.299 * finalR + 0.587 * finalG + 0.114 * finalB) / 255, 0, 1);
-      const ch = lumToChar(finalLum);
+      const ch = isBgCell ? lumToBgChar(contrastedBg) : lumToSubjectChar(finalLum);
 
       // STRICT HAIR-ONLY MASK:
       // Subject face + neck + shoulders + dress-up stay 0 (steady); only hair around head sways slightly
@@ -833,20 +824,27 @@ function animate(now) {
     }
   }
 
+  // Visible luminous cursor aura & ripple ring so cursor movement is clearly noticeable
   if (mouse.active && loadedImage && postIntroBlend > 0.05) {
     const grad = ctx.createRadialGradient(
       mouse.x,
       mouse.y,
-      2,
+      4,
       mouse.x,
       mouse.y,
-      mouse.radius * 1.2
+      mouse.radius * 1.15
     );
-    grad.addColorStop(0, `rgba(255, 255, 255, ${(0.15 * postIntroBlend).toFixed(3)})`);
-    grad.addColorStop(0.6, `rgba(255, 255, 255, ${(0.055 * postIntroBlend).toFixed(3)})`);
+    grad.addColorStop(0, `rgba(255, 255, 255, ${(0.22 * postIntroBlend).toFixed(3)})`);
+    grad.addColorStop(0.55, `rgba(255, 255, 255, ${(0.08 * postIntroBlend).toFixed(3)})`);
     grad.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, stage.clientWidth, stage.clientHeight);
+
+    ctx.beginPath();
+    ctx.arc(mouse.x, mouse.y, mouse.radius * 0.78, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 255, 255, ${(0.24 * postIntroBlend).toFixed(3)})`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   }
 
   ctx.font = `700 ${fontSize}px "Consolas", "Courier New", monospace`;
@@ -979,7 +977,7 @@ replayBtn.addEventListener("click", () => {
 
 bgModeBtn.addEventListener("click", () => {
   pureBlackBg = !pureBlackBg;
-  bgModeBtn.textContent = `Background: ${pureBlackBg ? "Pure Black" : "Dark B&W"}`;
+  bgModeBtn.textContent = `Background: ${pureBlackBg ? "Pure Black" : "B&W"}`;
   bgModeBtn.classList.toggle("active", !pureBlackBg);
   if (loadedImage) generatePortrait(loadedImage, true);
 });
